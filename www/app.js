@@ -275,6 +275,58 @@ function catalogCounts() {
 }
 /* CATALOGO-FIM */
 
+
+/* ---------- Treinos femininos (perfil "Ela") ----------
+   Montados a partir do catálogo, então já vêm com foto, aparelho e passo a passo.
+   Foco em glúteos/pernas 2x na semana, superiores leves 2x e abdômen.
+   Editáveis pelo mesmo editor/catálogo dos treinos do Jean. */
+function catalogExercise(name, sets, reps) {
+  const item = CATALOG.find(e => e.name === name);
+  if (!item) throw new Error("Exercício fora do catálogo: " + name);
+  return { id: slugifyName(item.name), name: item.name, sets: sets || item.sets,
+           reps: reps || item.reps, equipment: item.equipment, steps: item.steps.slice() };
+}
+const DEFAULT_PLANS_FEMALE = {
+  superiorA: { id: "superiorA", name: "Superior leve A", muscles: "Costas, ombros, braços e postura", duration: "45–60 min", exercises: [
+    catalogExercise("Puxada alta na polia", 3, "10–12"),
+    catalogExercise("Remada baixa na polia", 3, "10–12"),
+    catalogExercise("Desenvolvimento com halteres", 3, "10–12"),
+    catalogExercise("Elevação lateral", 3, "12–15"),
+    catalogExercise("Face pull", 2, "12–15"),
+    catalogExercise("Rosca alternada com halteres", 2, "10–12"),
+    catalogExercise("Tríceps na polia", 2, "10–15")
+  ]},
+  inferiorA: { id: "inferiorA", name: "Glúteos e Pernas A", muscles: "Glúteos, quadríceps e panturrilhas", duration: "50–65 min", exercises: [
+    catalogExercise("Elevação pélvica com barra", 4, "8–12"),
+    catalogExercise("Agachamento sumô (glúteo)", 3, "10–12"),
+    catalogExercise("Leg press 45°", 3, "10–12"),
+    catalogExercise("Cadeira extensora", 3, "12–15"),
+    catalogExercise("Cadeira abdutora", 3, "12–20"),
+    catalogExercise("Panturrilha em pé na máquina", 3, "12–15")
+  ]},
+  superiorB: { id: "superiorB", name: "Superior leve B + Abdômen", muscles: "Peito, costas, ombros, braços e abdômen", duration: "45–60 min", exercises: [
+    catalogExercise("Supino reto com halteres", 3, "10–12"),
+    catalogExercise("Crucifixo na máquina", 2, "12–15"),
+    catalogExercise("Remada com apoio no peito", 3, "10–12"),
+    catalogExercise("Crucifixo invertido na máquina", 3, "12–15"),
+    catalogExercise("Rosca martelo", 2, "10–12"),
+    catalogExercise("Tríceps testa com halteres", 2, "10–12"),
+    catalogExercise("Prancha", 3, "30–45s")
+  ]},
+  inferiorB: { id: "inferiorB", name: "Glúteos e Posteriores B", muscles: "Glúteos, posteriores, panturrilhas e abdômen", duration: "50–65 min", exercises: [
+    catalogExercise("Levantamento terra romeno", 3, "8–12"),
+    catalogExercise("Mesa flexora", 3, "10–12"),
+    catalogExercise("Afundo reverso (glúteo)", 3, "10–12"),
+    catalogExercise("Coice na polia", 3, "12–15"),
+    catalogExercise("Abdução na polia em pé", 3, "12–15"),
+    catalogExercise("Panturrilha sentado", 3, "12–20"),
+    catalogExercise("Abdominal infra (elevação de pernas)", 3, "12–15")
+  ]}
+};
+function defaultPlansFor(profileId) {
+  return profileId === "ela" ? DEFAULT_PLANS_FEMALE : DEFAULT_PLANS;
+}
+
 const WEEK_PLAN = [null, "superiorA", "inferiorA", null, "superiorB", "inferiorB", null]; // Dom..Sáb
 const MEALS = [
   { id: "cafe", time: "07h", name: "Café da manhã", kcalLabel: "750 kcal", kcal: 750 },
@@ -283,8 +335,40 @@ const MEALS = [
   { id: "pretreino", time: "16h30", name: "Pré-treino / Lanche", kcalLabel: "450 kcal", kcal: 450 },
   { id: "jantar", time: "20h", name: "Jantar", kcalLabel: "450–550 kcal", kcal: 500 }
 ];
+/* Cardápio inicial do perfil feminino (metas e horários editáveis no app). */
+const MEALS_FEMALE = [
+  { id: "cafe", time: "07h", name: "Café da manhã", kcalLabel: "450 kcal", kcal: 450 },
+  { id: "lanche1", time: "10h", name: "Lanche", kcalLabel: "250 kcal", kcal: 250 },
+  { id: "almoco", time: "13h", name: "Almoço", kcalLabel: "500 kcal", kcal: 500 },
+  { id: "pretreino", time: "16h30", name: "Pré-treino / Lanche", kcalLabel: "250 kcal", kcal: 250 },
+  { id: "jantar", time: "20h", name: "Jantar", kcalLabel: "400 kcal", kcal: 400 }
+];
+function mealsForProfile() { return activeProfileId === "ela" ? MEALS_FEMALE : MEALS; }
 
-const KEY = "meushape_v1";
+/* Perfis separados: os dados do Jean continuam na chave original (meushape_v1),
+   sem migração e sem apagar nada. O perfil feminino usa outra chave, então
+   histórico, peso, medidas, nutrição e treinos editados nunca se misturam. */
+const PROFILE_KEY = "meushape_active_profile";
+const PROFILE_IDS = ["jean", "ela"];
+function storageKeyFor(profileId) {
+  return profileId === "ela" ? "meushape_v1_ela" : "meushape_v1";
+}
+let activeProfileId = "jean";
+let profileChosen = false;
+try {
+  const savedProfile = localStorage.getItem(PROFILE_KEY);
+  if (PROFILE_IDS.includes(savedProfile)) { activeProfileId = savedProfile; profileChosen = true; }
+} catch (e) { /* localStorage indisponível: começa no Jean */ }
+function profileDisplayName(profileId) {
+  try {
+    const raw = localStorage.getItem(storageKeyFor(profileId));
+    if (raw) {
+      const name = JSON.parse(raw)?.profile?.name;
+      if (name) return name;
+    }
+  } catch (e) { /* usa o rótulo padrão abaixo */ }
+  return profileId === "ela" ? "Ela" : "Jean";
+}
 const today = new Date();
 const pad = n => String(n).padStart(2, "0");
 const dateKey = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -293,26 +377,40 @@ const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate()+n); ret
 const fmtDate = d => d.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "short" });
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-function defaultState() {
+function defaultState(profileId) {
+  const id = profileId || activeProfileId;
+  if (id === "ela") {
+    return {
+      profile: { name: "Ela", age: 30, height: 1.65, focus: "Glúteos, pernas e definição", daysPerWeek: 4, weeks: 24,
+                 initialWeight: 60, goalWeight: 60, startDate: dateKey(today) },
+      weights: [], measures: [], workouts: {}, meals: {},
+      nutrition: { kcal: 1850, protein: 110, carbs: 210, fat: 60 },
+      restSeconds: 90,
+      plans: JSON.parse(JSON.stringify(DEFAULT_PLANS_FEMALE))
+    };
+  }
   return {
     profile: { name: "Jean", age: 35, height: 1.85, focus: "Ganho de massa muscular", daysPerWeek: 4, weeks: 24,
                initialWeight: 68, goalWeight: 74, startDate: dateKey(today) },
     weights: [], measures: [], workouts: {}, meals: {},
     nutrition: { kcal: 2800, protein: 140, carbs: 380, fat: 80 },
+    restSeconds: 90,
     plans: JSON.parse(JSON.stringify(DEFAULT_PLANS))
   };
 }
-let state = load();
-function load() {
+let state = load(activeProfileId);
+function load(profileId) {
+  const id = profileId || activeProfileId;
   try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return defaultState();
-    const s = Object.assign(defaultState(), JSON.parse(raw));
-    if (!s.plans || !s.plans.superiorA) s.plans = JSON.parse(JSON.stringify(DEFAULT_PLANS));
+    const raw = localStorage.getItem(storageKeyFor(id));
+    if (!raw) return defaultState(id);
+    const s = Object.assign(defaultState(id), JSON.parse(raw));
+    if (!s.plans || !s.plans.superiorA) s.plans = JSON.parse(JSON.stringify(defaultPlansFor(id)));
+    if (![60, 90, 120].includes(s.restSeconds)) s.restSeconds = 90;
     return s;
-  } catch (e) { return defaultState(); }
+  } catch (e) { return defaultState(id); }
 }
-function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+function save() { localStorage.setItem(storageKeyFor(activeProfileId), JSON.stringify(state)); }
 
 let view = "inicio";
 let calCursor = new Date(today.getFullYear(), today.getMonth(), 1);
@@ -384,6 +482,124 @@ function findExercise(id) {
   return null;
 }
 
+
+/* ---------- Timer de descanso entre séries ----------
+   Barra flutuante acima do menu inferior: continua visível ao trocar de tela.
+   Ao terminar, vibra (plugin Haptics no Android / navigator.vibrate) e apita. */
+const restTimer = { total: 90, remaining: 0, endAt: 0, interval: null, paused: false, running: false };
+function restSelectedSeconds() {
+  return [60, 90, 120].includes(state.restSeconds) ? state.restSeconds : 90;
+}
+function formatRestTime(sec) {
+  sec = Math.max(0, Math.ceil(sec));
+  return Math.floor(sec / 60) + ":" + pad(sec % 60);
+}
+function ensureRestTimerEl() {
+  let el = document.getElementById("restTimer");
+  if (el) return el;
+  el = document.createElement("div");
+  el.id = "restTimer";
+  el.className = "rest-timer hidden";
+  el.innerHTML = `
+    <div class="rest-timer-main">
+      <div class="rest-timer-label">⏱ Descanso</div>
+      <div class="rest-timer-time" id="restTimerTime" role="timer">1:30</div>
+      <div class="rest-timer-bar"><div id="restTimerBar"></div></div>
+    </div>
+    <div class="rest-timer-actions">
+      <button class="btn secondary" id="restTimerPause">Pausar</button>
+      <button class="btn secondary" id="restTimerPlus">+30s</button>
+      <button class="btn danger" id="restTimerCancel">Cancelar</button>
+    </div>`;
+  document.body.appendChild(el);
+  document.getElementById("restTimerPause").onclick = toggleRestTimerPause;
+  document.getElementById("restTimerPlus").onclick = () => addRestTimerSeconds(30);
+  document.getElementById("restTimerCancel").onclick = () => stopRestTimer(true);
+  return el;
+}
+function updateRestTimerUI() {
+  const el = ensureRestTimerEl();
+  el.classList.toggle("hidden", !restTimer.running);
+  if (!restTimer.running) return;
+  document.getElementById("restTimerTime").textContent = formatRestTime(restTimer.remaining);
+  const pct = restTimer.total > 0 ? Math.max(0, Math.min(100, restTimer.remaining / restTimer.total * 100)) : 0;
+  document.getElementById("restTimerBar").style.width = pct + "%";
+  document.getElementById("restTimerPause").textContent = restTimer.paused ? "Continuar" : "Pausar";
+}
+function tickRestTimer() {
+  if (!restTimer.running || restTimer.paused) return;
+  restTimer.remaining = Math.max(0, (restTimer.endAt - Date.now()) / 1000);
+  if (restTimer.remaining <= 0) { finishRestTimer(); return; }
+  updateRestTimerUI();
+}
+function startRestTimer(seconds) {
+  const total = [60, 90, 120].includes(seconds) ? seconds : restSelectedSeconds();
+  restTimer.total = total;
+  restTimer.remaining = total;
+  restTimer.endAt = Date.now() + total * 1000;
+  restTimer.paused = false;
+  restTimer.running = true;
+  clearInterval(restTimer.interval);
+  restTimer.interval = setInterval(tickRestTimer, 250);
+  updateRestTimerUI();
+  toast("Descanso de " + formatRestTime(total) + " ⏱");
+}
+function toggleRestTimerPause() {
+  if (!restTimer.running) return;
+  if (restTimer.paused) {
+    restTimer.endAt = Date.now() + restTimer.remaining * 1000;
+    restTimer.paused = false;
+  } else {
+    restTimer.remaining = Math.max(0, (restTimer.endAt - Date.now()) / 1000);
+    restTimer.paused = true;
+  }
+  updateRestTimerUI();
+}
+function addRestTimerSeconds(extra) {
+  if (!restTimer.running) return;
+  restTimer.total += extra;
+  restTimer.remaining += extra;
+  if (!restTimer.paused) restTimer.endAt += extra * 1000;
+  updateRestTimerUI();
+}
+function stopRestTimer(announce) {
+  clearInterval(restTimer.interval);
+  restTimer.interval = null;
+  restTimer.running = false;
+  restTimer.paused = false;
+  restTimer.remaining = 0;
+  updateRestTimerUI();
+  if (announce) toast("Descanso cancelado");
+}
+function finishRestTimer() {
+  stopRestTimer(false);
+  /* Vibração: Haptics nativo quando disponível, senão navigator.vibrate. */
+  try {
+    const haptics = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;
+    if (haptics && haptics.vibrate) {
+      haptics.vibrate({ duration: 700 });
+      setTimeout(() => { try { haptics.vibrate({ duration: 700 }); } catch (e) {} }, 900);
+    } else if (navigator.vibrate) {
+      navigator.vibrate([400, 150, 400, 150, 700]);
+    }
+  } catch (e) { /* sem vibração neste aparelho */ }
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtx) {
+      const ctx = new AudioCtx();
+      [0, 0.35, 0.7].forEach(delay => {
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.frequency.value = 880;
+        gain.gain.setValueAtTime(0.18, ctx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.3);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + delay); osc.stop(ctx.currentTime + delay + 0.32);
+      });
+    }
+  } catch (e) { /* sem som neste aparelho */ }
+  toast("Descanso acabou — bora pra próxima série! 💪");
+}
+
 /* ---------- Telas ---------- */
 function statusBadge(key) {
   const plan = planForDate(parseKey(key));
@@ -401,10 +617,43 @@ function workoutCard(key) {
     <button class="btn block" style="margin-top:12px" data-open-workout="${key}">Abrir treino</button></div>`;
 }
 
+
+function profileSwitcherHtml() {
+  const btn = id => `<button class="profile-choice ${activeProfileId===id?"active":""}" data-choose-profile="${id}">
+      <span class="profile-choice-icon">${id==="ela" ? "🌸" : "🏋️"}</span>
+      <span class="grow"><b>${esc(profileDisplayName(id))}</b>
+      <span class="muted" style="display:block">${id==="ela" ? "Treinos femininos · glúteos e pernas" : "Treinos do Jean · hipertrofia"}</span></span>
+      ${activeProfileId===id && profileChosen ? '<span class="badge done">Usando agora</span>' : ""}
+    </button>`;
+  return `<div class="profile-choices">${btn("jean")}${btn("ela")}</div>`;
+}
+function viewProfileChooser() {
+  return `<div class="card profile-chooser">
+    <div style="font-size:44px;text-align:center">👋</div>
+    <h1 style="text-align:center">Quem vai usar agora?</h1>
+    <div class="muted" style="text-align:center;margin-bottom:16px">Cada perfil tem seus próprios treinos, histórico, peso, medidas e nutrição. Dá para trocar depois na tela Perfil.</div>
+    ${profileSwitcherHtml()}
+  </div>`;
+}
+function chooseProfile(profileId) {
+  if (!PROFILE_IDS.includes(profileId)) return;
+  stopRestTimer(false);
+  activeProfileId = profileId;
+  profileChosen = true;
+  try { localStorage.setItem(PROFILE_KEY, profileId); } catch (e) {}
+  state = load(profileId);
+  view = "inicio"; detailKey = null; editingPlans = false; catalogState = null;
+  navHistory.length = 0;
+  toast("Olá, " + profileDisplayName(profileId) + "! 👋");
+  render();
+}
+
 function viewInicio() {
   const p = state.profile, cur = currentWeight();
   const total = p.goalWeight - p.initialWeight;
-  const pct = total > 0 ? Math.max(0, Math.min(100, Math.round((cur - p.initialWeight) / total * 100))) : 0;
+  const pct = total !== 0 ? Math.max(0, Math.min(100, Math.round((cur - p.initialWeight) / total * 100))) : 0;
+  const goalDelta = total === 0 ? "manter o peso"
+    : (total > 0 ? "+" : "−") + Math.abs(total).toFixed(1).replace(".", ",") + " kg";
   const last = state.weights[state.weights.length-1];
   const next = [];
   for (let i = 0; next.length < 4 && i < 14; i++) {
@@ -417,7 +666,7 @@ function viewInicio() {
       <div><div class="label">⚖ Peso atual</div><div class="big">${cur.toFixed(1).replace(".",",")} <small>kg</small></div>
       <div class="muted">${last ? "Registrado em " + fmtDate(parseKey(last.date)) : "Peso inicial do plano"}</div></div>
       <div style="text-align:right"><div class="label">◎ Meta</div><div class="big" style="font-size:30px">${p.goalWeight.toFixed(1).replace(".",",")} <small>kg</small></div>
-      <div style="color:var(--accent);font-weight:700">+${total.toFixed(1).replace(".",",")} kg</div></div>
+      <div style="color:var(--accent);font-weight:700">${goalDelta}</div></div>
     </div>
     <div class="progress"><div style="width:${pct}%"></div></div>
     <div class="row muted" style="justify-content:space-between"><span>${p.initialWeight} kg</span><span>${pct}% do caminho</span><span>${p.goalWeight} kg</span></div>
@@ -499,6 +748,7 @@ function viewWorkoutDetail(key) {
           <label>Reps<input type="text" value="${esc(we.reps)}" data-ex-field="reps" data-idx="${idx}"></label>
           <label>Carga (kg)<input type="number" step="0.5" min="0" value="${esc(we.load)}" placeholder="—" data-ex-field="load" data-idx="${idx}" inputmode="decimal"></label>
         </div>
+        <button class="btn secondary rest-ex-btn" data-rest-start="${idx}">⏱ Iniciar descanso</button>
       </div></div>`;
   }).join("");
   return `<button class="btn secondary" data-back="treinos">← Voltar</button>
@@ -506,6 +756,13 @@ function viewWorkoutDetail(key) {
   <div class="muted" style="margin-bottom:12px">${fmtDate(d)} · ${esc(plan.muscles)} · ${esc(plan.duration)}</div>
   <div class="card"><div class="row" style="justify-content:space-between"><b>Progresso</b><span>${doneCount}/${w.exercises.length} exercícios · ${pct}%</span></div>
   <div class="progress"><div style="width:${pct}%"></div></div></div>
+  <div class="card rest-card">
+    <div class="row" style="justify-content:space-between"><b>⏱ Descanso entre séries</b><span class="muted">vibra no fim</span></div>
+    <div class="muted" style="margin:6px 0 10px">Escolha o tempo e toque em iniciar — ou marque um exercício como feito que a contagem começa sozinha.</div>
+    <div class="chips" style="margin:0 0 12px">${[60,90,120].map(sec =>
+      `<button class="chip ${restSelectedSeconds()===sec?"active":""}" data-rest-seconds="${sec}">${sec}s</button>`).join("")}</div>
+    <button class="btn block" id="restStartBtn">Iniciar descanso de ${restSelectedSeconds()}s</button>
+  </div>
   ${items}
   <button class="btn block" id="finishBtn">${w.done ? "Treino concluído ✓ (toque para reabrir)" : "Finalizar treino"}</button>`;
 }
@@ -695,10 +952,10 @@ function bindCatalogPicks() {
 
 function viewNutricao() {
   const n = state.nutrition, k = dateKey(today);
-  const eaten = MEALS.filter(m => state.meals[k] && state.meals[k][m.id]).reduce((s,m) => s+m.kcal, 0);
+  const eaten = mealsForProfile().filter(m => state.meals[k] && state.meals[k][m.id]).reduce((s,m) => s+m.kcal, 0);
   const bar = (label, val, max, unit) => `<div class="bar-row"><div class="row"><span>${label}</span><span class="muted">${val}${unit} / ${max}${unit}</span></div>
     <div class="progress"><div style="width:${Math.min(100, max?val/max*100:0)}%"></div></div></div>`;
-  const meals = MEALS.map(m => {
+  const meals = mealsForProfile().map(m => {
     const done = !!(state.meals[k] && state.meals[k][m.id]);
     return `<div class="meal ${done?"done":""}"><input type="checkbox" data-meal="${m.id}" ${done?"checked":""}>
       <div class="grow"><div class="meal-name"><b>${m.time}</b> — ${esc(m.name)}</div><div class="muted">${m.kcalLabel}</div></div></div>`;
@@ -765,7 +1022,11 @@ function viewProgresso() {
 function viewPerfil() {
   const p = state.profile;
   return `<h1>Perfil</h1>
-  <div class="card"><div class="row"><div style="font-size:44px">👤</div><div>
+  <div class="card"><h3>Quem está usando?</h3>
+    <div class="muted" style="margin-bottom:12px">Troque de perfil sem misturar os dados: treinos, histórico, peso, medidas e nutrição são separados.</div>
+    ${profileSwitcherHtml()}
+  </div>
+  <div class="card"><div class="row"><div style="font-size:44px">${activeProfileId==="ela" ? "🌸" : "👤"}</div><div>
     <h3>${esc(p.name)}</h3><div class="muted">${p.age} anos · ${String(p.height).replace(".",",")} m · ${esc(p.focus)}</div>
     <div class="muted">${p.daysPerWeek} dias/semana · plano de ${p.weeks} semanas · semana ${weekNumber()}</div></div></div></div>
   <div class="card"><h3>Editar perfil e metas</h3><div class="form-grid">
@@ -793,7 +1054,8 @@ function render() {
     today.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" });
   document.querySelectorAll("#bottomnav button").forEach(b =>
     b.classList.toggle("active", b.dataset.view === view && !detailKey));
-  app.innerHTML = editingPlans ? (catalogState ? viewCatalog() : viewEditor())
+  app.innerHTML = !profileChosen ? viewProfileChooser()
+    : editingPlans ? (catalogState ? viewCatalog() : viewEditor())
     : detailKey ? viewWorkoutDetail(detailKey)
     : view === "inicio" ? viewInicio()
     : view === "calendario" ? viewCalendario()
@@ -802,6 +1064,7 @@ function render() {
     : viewPerfil();
   window.scrollTo(0, 0);
   bind();
+  updateRestTimerUI();
 }
 function openExerciseModal(id) {
   const ex = findExercise(id);
@@ -832,6 +1095,7 @@ document.querySelectorAll("#bottomnav button").forEach(b => b.onclick = () => {
 });
 
 function bind() {
+  document.querySelectorAll("[data-choose-profile]").forEach(b => b.onclick = () => chooseProfile(b.dataset.chooseProfile));
   document.querySelectorAll("[data-open-workout]").forEach(b => b.onclick = () => { detailKey = b.dataset.openWorkout; render(); });
   document.querySelectorAll("[data-back]").forEach(b => b.onclick = () => { detailKey = null; view = b.dataset.back; render(); });
   document.querySelectorAll("[data-ex]").forEach(el => el.onclick = () => openExerciseModal(el.dataset.ex));
@@ -879,7 +1143,7 @@ function bind() {
     const restoreBtn = document.getElementById("restorePlanBtn");
     if (restoreBtn) restoreBtn.onclick = () => {
       if (!confirm(`Restaurar o ${plan.name} original? As suas edições neste treino serão substituídas. Histórico, peso e medidas continuam salvos.`)) return;
-      state.plans[editorPlanId] = JSON.parse(JSON.stringify(DEFAULT_PLANS[editorPlanId]));
+      state.plans[editorPlanId] = JSON.parse(JSON.stringify(defaultPlansFor(activeProfileId)[editorPlanId]));
       afterPlanEdit(editorPlanId); toast(`${plan.name} restaurado ✓`); render();
     };
   }
@@ -904,7 +1168,14 @@ function bind() {
     const w = ensureWorkout(detailKey);
     document.querySelectorAll("[data-ex-done]").forEach(cb => cb.onchange = () => {
       w.exercises[+cb.dataset.exDone].done = cb.checked; save(); render();
+      if (cb.checked) startRestTimer(restSelectedSeconds());
     });
+    document.querySelectorAll("[data-rest-seconds]").forEach(b => b.onclick = () => {
+      state.restSeconds = +b.dataset.restSeconds; save(); render();
+    });
+    const restStart = document.getElementById("restStartBtn");
+    if (restStart) restStart.onclick = () => startRestTimer(restSelectedSeconds());
+    document.querySelectorAll("[data-rest-start]").forEach(b => b.onclick = () => startRestTimer(restSelectedSeconds()));
     document.querySelectorAll("[data-ex-field]").forEach(inp => inp.onchange = () => {
       w.exercises[+inp.dataset.idx][inp.dataset.exField] = inp.value; save();
     });
@@ -956,10 +1227,11 @@ function bind() {
 
   const exp = document.getElementById("exportBtn");
   if (exp) exp.onclick = () => {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const payload = Object.assign({}, state, { _profileId: activeProfileId });
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `meu-shape-backup-${dateKey(today)}.json`;
+    a.download = `meu-shape-backup-${activeProfileId}-${dateKey(today)}.json`;
     a.click(); URL.revokeObjectURL(a.href);
   };
   const imp = document.getElementById("importFile");
@@ -969,7 +1241,13 @@ function bind() {
       try {
         const data = JSON.parse(text);
         if (!data || typeof data !== "object" || !data.profile) throw new Error("inválido");
-        state = Object.assign(defaultState(), data);
+        const backupProfile = data._profileId;
+        delete data._profileId;
+        if (backupProfile && backupProfile !== activeProfileId &&
+            !confirm("Este backup é do perfil " + profileDisplayName(backupProfile) +
+                     ". Importar mesmo assim no perfil " + profileDisplayName(activeProfileId) +
+                     "? Os dados atuais deste perfil serão substituídos.")) return;
+        state = Object.assign(defaultState(activeProfileId), data);
         save(); toast("Backup importado ✓"); render();
       } catch (e) { toast("Arquivo de backup inválido"); }
     });

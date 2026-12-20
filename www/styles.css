@@ -94,3 +94,22 @@ textarea{width:100%;background:#0a0f1c;border:1px solid var(--border);color:var(
 .catalog-name{display:block;font-weight:700}
 .catalog-meta{display:block;color:var(--muted);font-size:13px;margin-top:2px}
 .catalog-pick{flex:none;background:var(--accent);color:#101a05;font-weight:800;border-radius:10px;padding:9px 12px;font-size:14px}
+
+/* Timer de descanso (barra flutuante acima do menu inferior) */
+.rest-card .chips{margin:0}
+.rest-ex-btn{margin-top:10px;padding:9px 14px;font-size:14px}
+.rest-timer{position:fixed;left:12px;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:55;max-width:536px;margin:0 auto;background:var(--card2);border:1px solid var(--accent);border-radius:18px;padding:12px 14px;box-shadow:0 10px 34px rgba(0,0,0,.5)}
+.rest-timer.hidden{display:none}
+.rest-timer-main{display:flex;align-items:center;gap:14px}
+.rest-timer-label{font-weight:700;white-space:nowrap}
+.rest-timer-time{font-size:34px;font-weight:800;line-height:1;color:var(--accent);min-width:78px;text-align:center;font-variant-numeric:tabular-nums}
+.rest-timer-bar{flex:1;height:10px;background:#0a0f1c;border-radius:99px;overflow:hidden}
+.rest-timer-bar>div{height:100%;background:var(--accent);border-radius:99px;transition:width .25s linear}
+.rest-timer-actions{display:flex;gap:8px;margin-top:10px}
+.rest-timer-actions .btn{flex:1;padding:10px 6px;font-size:14px}
+/* Escolha/troca de perfil (Jean / Ela) */
+.profile-chooser{margin-top:24px}
+.profile-choices{display:flex;flex-direction:column;gap:10px}
+.profile-choice{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:14px;font-size:16px}
+.profile-choice.active{border-color:var(--accent);outline:2px solid rgba(183,230,46,.35)}
+.profile-choice-icon{font-size:30px;flex:none}
