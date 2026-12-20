@@ -44,6 +44,31 @@ jobs:
       - name: Gerar ícones e splash do Android
         run: npx capacitor-assets generate --android
 
+      - name: Barras do Android na cor do app (status + navegação)
+        run: |
+          python3 - <<'PYEOF'
+          import pathlib, re
+          items = [
+              ("android:statusBarColor", "#0b1220"),
+              ("android:navigationBarColor", "#0b1220"),
+              ("android:windowLightStatusBar", "false"),
+              ("android:windowLightNavigationBar", "false"),
+              ("android:windowBackground", "#0b1220"),
+          ]
+          for path in pathlib.Path("android/app/src/main/res").glob("values*/styles.xml"):
+              xml = path.read_text()
+              def fix(m):
+                  block = m.group(0)
+                  add = "".join(
+                      f'        <item name="{k}">{v}</item>\n'
+                      for k, v in items if f'name="{k}"' not in block)
+                  return block.replace("</style>", add + "    </style>") if add else block
+              new = re.sub(r'<style name="AppTheme[^"]*"[^>]*>.*?</style>', fix, xml, flags=re.S)
+              if new != xml:
+                  path.write_text(new)
+                  print("ajustado:", path)
+          PYEOF
+
       - name: Gerar APK de depuração
         working-directory: android
         run: ./gradlew assembleDebug
