@@ -821,7 +821,15 @@ function openExerciseModal(id) {
 function closeModal() { document.getElementById("modal").classList.add("hidden"); }
 document.getElementById("modalClose").onclick = closeModal;
 document.getElementById("modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
-document.querySelectorAll("#bottomnav button").forEach(b => b.onclick = () => { view = b.dataset.view; detailKey = null; editingPlans = false; catalogState = null; render(); });
+/* Histórico interno de abas para o botão voltar do Android:
+   Treinos -> Nutrição -> voltar = Treinos (em vez de sair do app). */
+const navHistory = [];
+document.querySelectorAll("#bottomnav button").forEach(b => b.onclick = () => {
+  const next = b.dataset.view;
+  const current = editingPlans || detailKey ? "treinos" : view;
+  if (next !== current) navHistory.push(current);
+  view = next; detailKey = null; editingPlans = false; catalogState = null; render();
+});
 
 function bind() {
   document.querySelectorAll("[data-open-workout]").forEach(b => b.onclick = () => { detailKey = b.dataset.openWorkout; render(); });
@@ -967,4 +975,40 @@ function bind() {
     });
   };
 }
+
+/* ---------- Android nativo (Capacitor): barras escuras + botão voltar ---------- */
+function modalOpen() {
+  const m = document.getElementById("modal");
+  return m && !m.classList.contains("hidden");
+}
+/* Retorna true se tratou o voltar dentro do app; false = pode sair. */
+function handleBackButton() {
+  if (modalOpen()) { closeModal(); return true; }
+  if (catalogState) { catalogState = null; render(); return true; }
+  if (editingPlans) { editingPlans = false; view = "treinos"; render(); return true; }
+  if (detailKey) { detailKey = null; render(); return true; }
+  while (navHistory.length) {
+    const prev = navHistory.pop();
+    if (prev && prev !== view) { view = prev; render(); return true; }
+  }
+  if (view !== "inicio") { view = "inicio"; render(); return true; }
+  return false;
+}
+(function setupNative() {
+  const plugins = (window.Capacitor && window.Capacitor.Plugins) || {};
+  try {
+    if (plugins.StatusBar) {
+      plugins.StatusBar.setStyle({ style: "DARK" }); // texto claro sobre fundo escuro
+      plugins.StatusBar.setBackgroundColor({ color: "#0b1220" });
+      plugins.StatusBar.setOverlaysWebView({ overlay: false });
+    }
+  } catch (e) { /* fora do Android, ignora */ }
+  try {
+    if (plugins.App && plugins.App.addListener) {
+      plugins.App.addListener("backButton", () => {
+        if (!handleBackButton() && plugins.App.exitApp) plugins.App.exitApp();
+      });
+    }
+  } catch (e) { /* fora do Android, ignora */ }
+})();
 render();
