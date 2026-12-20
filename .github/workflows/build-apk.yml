@@ -1,40 +1,54 @@
-name: Build Meu Shape APK
+name: Build APK
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Baixar codigo
+      - name: Baixar o código
         uses: actions/checkout@v4
 
-      - name: Configurar Node
+      - name: Instalar Node.js 20
         uses: actions/setup-node@v4
         with:
           node-version: 20
 
-      - name: Configurar Java
+      - name: Instalar Java 21 (Temurin)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
 
-      - name: Instalar dependencias
+      - name: Instalar dependências
         run: npm install
 
-      - name: Preparar Android
+      - name: Criar projeto Android (se ainda não existir)
         run: |
-          npx cap add android
-          npx cap sync android
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
 
-      - name: Gerar APK
+      - name: Sincronizar arquivos web (www) com o Android
+        run: npx cap sync android
+
+      - name: Decodificar ícone e splash (base64 -> PNG)
+        run: |
+          mkdir -p resources
+          base64 -d resources/icon.png.b64 > resources/icon.png
+          base64 -d resources/splash.png.b64 > resources/splash.png
+
+      - name: Gerar ícones e splash do Android
+        run: npx capacitor-assets generate --android
+
+      - name: Gerar APK de depuração
         working-directory: android
-        run: chmod +x gradlew && ./gradlew assembleDebug
+        run: ./gradlew assembleDebug
 
-      - name: Disponibilizar APK
+      - name: Publicar o APK como artefato
         uses: actions/upload-artifact@v4
         with:
           name: meu-shape-apk-debug
