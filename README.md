@@ -1,50 +1,56 @@
-# Meu Shape — PWA instalável
+# Meu Shape — Android (APK)
 
-Aplicativo web progressivo (PWA) em português para calendário real, checklists de treino, registro de cargas/repetições, histórico, peso e metas nutricionais.
+Aplicativo pessoal de treino/hipertrofia. É um app web (HTML/CSS/JS puro, dados salvos no aparelho com `localStorage`) empacotado para Android com **Capacitor**. O APK é gerado automaticamente pelo **GitHub Actions** — você não precisa instalar Android Studio.
 
-## O que está incluído
-- Calendário mensal real, com seleção de datas e treinos programados conforme o dia da semana.
-- Quatro fichas: Superior A, Inferior A, Superior B e Inferior B.
-- Marcação de exercícios e registro opcional de carga/repetições.
-- Conclusão e histórico de treinos por data.
-- Registro de peso e histórico das últimas pesagens.
-- Metas nutricionais de referência.
-- Armazenamento local no navegador (`localStorage`).
-- Service worker para abrir o app offline depois da primeira visita.
-- Exportação e importação de backup JSON.
+## Estrutura do projeto
 
-## Como publicar sem pagar (GitHub Pages)
-Você precisa de uma conta GitHub. Faça isso uma vez:
+```
+meu-shape-android/
+├── www/                        ← o aplicativo (arquivos web)
+│   ├── index.html
+│   ├── app.js
+│   ├── styles.css
+│   └── assets/exercises/       ← fotos dos exercícios
+├── package.json                ← dependências do Capacitor
+├── capacitor.config.json       ← appId, nome e webDir ("www")
+└── .github/workflows/
+    └── build-apk.yml           ← automação que gera o APK
+```
 
-1. Entre em https://github.com e crie um repositório novo chamado `meu-shape`.
-2. Envie todos os arquivos e a pasta `icons` deste projeto para a raiz do repositório. Não envie apenas o ZIP: extraia-o primeiro.
-3. No repositório, abra **Settings → Pages**.
-4. Em **Build and deployment**, selecione **Deploy from a branch**.
-5. Escolha a branch `main` e a pasta `/(root)`, depois clique em **Save**.
-6. Aguarde a publicação e abra o endereço que o GitHub Pages mostrar, geralmente `https://SEU-USUARIO.github.io/meu-shape/`.
+> ⚠️ O erro da tentativa anterior ("Could not find the web assets directory: ./www") acontecia porque a pasta `www/` não existia ou estava vazia. Neste projeto ela já vem completa — não apague nem renomeie.
 
-A publicação pode levar alguns minutos. O endereço deve usar HTTPS para que o service worker e a instalação PWA funcionem.
+## Passo a passo para gerar o APK
 
-## Instalar no Android
-1. Abra o endereço publicado no **Google Chrome** do celular.
-2. Aguarde a página carregar uma vez com internet.
-3. Abra o menu ⋮ do Chrome.
-4. Escolha **Instalar app** ou **Adicionar à tela inicial** (o texto varia conforme a versão do Chrome).
-5. Confirme. O ícone Meu Shape aparecerá na tela inicial e poderá abrir em janela própria.
+### 1. Colocar o projeto no GitHub
+1. Acesse [github.com](https://github.com) e faça login.
+2. Clique em **New repository** (botão verde ou o **+** no canto superior direito).
+3. Nome do repositório: `meu-shape`. Pode deixar **Private**. Clique em **Create repository**.
+4. Envie **todos os arquivos e pastas** deste projeto para o repositório, mantendo a estrutura acima (inclusive a pasta oculta `.github`). Se for enviar pelo site, use **uploading an existing file** e arraste tudo de uma vez.
 
-Se a opção de instalar não aparecer, confira se o site abre por HTTPS, se o `manifest.webmanifest`, os dois ícones e `sw.js` estão publicados nos caminhos corretos. Como alternativa, use **Adicionar à tela inicial**.
+### 2. Rodar a geração do APK
+1. No repositório, clique na aba **Actions** (no topo).
+2. Na lista da esquerda, clique em **Build APK**.
+3. Clique no botão **Run workflow** (à direita) e confirme em **Run workflow** de novo.
+   - Se o botão não aparecer: confirme que o arquivo está exatamente em `.github/workflows/build-apk.yml` e que você está na branch `main`.
+4. Aguarde alguns minutos. Quando aparecer o ✅ verde, clique na execução que terminou.
 
-## Como usar
-- A aba **Calendário** permite selecionar uma data; a programação se baseia no dia da semana: segunda Superior A, terça Inferior A, quinta Superior B, sexta Inferior B; quarta, sábado e domingo são descanso.
-- Na aba **Treinos**, escolha a ficha e marque os exercícios concluídos. Registre carga e repetições se quiser.
-- Finalize apenas quando todos os exercícios estiverem marcados.
-- Na aba **Nutrição**, registre o peso atual.
-- Em **Histórico**, exporte um backup JSON regularmente.
+### 3. Baixar e instalar no celular
+1. Na página da execução concluída, role até **Artifacts** e baixe **`meu-shape-apk-debug`** (é um `.zip`).
+2. Descompacte e passe o arquivo `app-debug.apk` para o celular (ou baixe direto pelo celular).
+3. Toque no APK para instalar. O Android pode pedir permissão para "instalar apps de fontes desconhecidas" — autorize para o navegador/gerenciador de arquivos que você usou.
+4. Abra o **Meu Shape** pelo ícone na tela inicial. Pronto!
 
-## Privacidade e limitações
-Os dados ficam no armazenamento local do navegador neste aparelho. Não existe conta nem sincronização na nuvem. Limpar os dados do site, usar outro navegador ou trocar de aparelho pode apagar/deixar os dados inacessíveis; exporte backups regularmente. Importar um backup substitui os dados atuais.
-O app não envia os dados para nenhum servidor. O calendário é real e baseado em datas locais, mas a programação semanal é fixa e pode ser alterada no código `app.js`.
-As calorias e macros são estimativas iniciais, não prescrição nutricional.
+## Observações
 
-## Desenvolvimento local
-PWA exige `localhost` ou HTTPS. Não abra simplesmente o `index.html` por `file://` se quiser testar instalação/offline. Você pode usar uma extensão de servidor local ou executar `python -m http.server 8000` na pasta do projeto e abrir `http://localhost:8000`.
+- Este é um APK de **depuração (debug)**: perfeito para uso pessoal e testes. Para publicar na Play Store seria preciso gerar um pacote assinado (`.aab`), o que é um passo futuro.
+- Os dados (peso, treinos, histórico, medidas) ficam salvos **no aparelho**. Use **Perfil → Exportar backup** de vez em quando para guardar uma cópia em JSON, e **Importar backup** para restaurar ou trocar de celular.
+- Para atualizar o app: altere os arquivos em `www/`, envie para o GitHub e rode o workflow de novo. Instale o novo APK por cima do antigo (os dados são mantidos).
+- As fotos dos exercícios ficam em `www/assets/exercises/`. Para trocar alguma, substitua o arquivo mantendo o mesmo nome (ex.: `supino-reto.jpg`).
+
+## Rodar no computador (opcional, para testar)
+
+```bash
+cd www
+python3 -m http.server 8000
+# abra http://localhost:8000 no navegador
+```

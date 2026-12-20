@@ -1,18 +1,18 @@
 {
-  "name": "meu-shape-android",
-  "version": "1.0.0",
-  "private": true,
-  "description": "Meu Shape: calendário, treinos, histórico e armazenamento local para Android via Capacitor.",
-  "scripts": {
-    "build": "node build-web.mjs",
-    "android:sync": "npm run build && npx cap sync android",
-    "android:open": "npx cap open android"
-  },
   "dependencies": {
-    "@capacitor/android": "^7.4.3",
-    "@capacitor/core": "^7.4.3"
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0"
   },
+  "description": "Meu Shape — app pessoal de treino e hipertrofia (Capacitor/Android)",
   "devDependencies": {
-    "@capacitor/cli": "^7.4.3"
-  }
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^6.2.0"
+  },
+  "name": "meu-shape",
+  "private": true,
+  "scripts": {
+    "cap:open": "npx cap open android",
+    "cap:sync": "npx cap sync android"
+  },
+  "version": "1.0.0"
 }
