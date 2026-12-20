@@ -71,3 +71,26 @@ button{font:inherit;cursor:pointer}
 .equipment{background:rgba(56,189,248,.13);border:1px solid rgba(56,189,248,.4);border-radius:12px;padding:12px;margin:12px 0}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:60;background:#e8f7c8;color:#17240a;padding:12px 18px;border-radius:99px;font-weight:700;box-shadow:0 8px 30px rgba(0,0,0,.4)}
 .hidden{display:none!important}
+textarea{width:100%;background:#0a0f1c;border:1px solid var(--border);color:var(--text);border-radius:12px;padding:12px;font-size:16px;font-family:inherit;resize:vertical}
+.ex-placeholder{width:72px;height:72px;border-radius:12px;flex:none;background:#0a0f1c;border:1px dashed var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:24px;color:var(--muted);cursor:pointer}
+.ex-placeholder span{font-size:10px}
+.modal-card .ex-placeholder{width:100%;height:180px;font-size:44px}
+.modal-card .ex-placeholder span{font-size:13px}
+.editor-tabs button{padding:10px 4px;font-size:13px}
+.editor-ex img{width:72px;height:72px;object-fit:cover;border-radius:12px;flex:none;background:#0a0f1c;cursor:pointer}
+.editor-label{font-size:13px;color:var(--muted);display:block}
+.editor-label input,.editor-label textarea{margin-top:5px}
+.editor-actions{display:flex;gap:8px;margin-top:14px}
+.editor-actions .btn{flex:1;padding:11px 6px}
+.editor-actions .btn:disabled{opacity:.35;cursor:default}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 10px}
+.chip{background:var(--card);color:var(--muted);border:1px solid var(--border);border-radius:99px;padding:9px 14px;font-weight:700;font-size:14px}
+.chip.active{background:var(--accent);color:#101a05;border-color:var(--accent)}
+.catalog-group{margin:20px 0 10px}
+.catalog-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px;margin-bottom:10px;color:var(--text)}
+.catalog-item:active{border-color:var(--accent)}
+.catalog-thumb{width:56px;height:56px;object-fit:cover;border-radius:12px;flex:none;background:#0a0f1c}
+.catalog-placeholder{display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--muted);border:1px dashed var(--border)}
+.catalog-name{display:block;font-weight:700}
+.catalog-meta{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.catalog-pick{flex:none;background:var(--accent);color:#101a05;font-weight:800;border-radius:10px;padding:9px 12px;font-size:14px}
